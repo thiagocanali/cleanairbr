@@ -26,3 +26,6 @@ test('nega POST sem Origin e sem Fetch Metadata',async()=>{const res=response();
 test('nega POST com Sec-Fetch-Site none e sem Origin',async()=>{const res=response();const request=req();request.headers['sec-fetch-site']='none';await makeVisitHandler(deps())(request,res);assert.equal(res.code,403)});
 test('recusa charset arbitrário em Content-Type',async()=>{const res=response();const request=req();request.headers['content-type']='application/json; charset=evil';await makeVisitHandler(deps())(request,res);assert.equal(res.code,415)});
 test('aceita JSON com charset UTF-8',async()=>{const res=response();const request=req();request.headers['content-type']='application/json; charset=utf-8';await makeVisitHandler(deps())(request,res);assert.equal(res.code,201)});
+
+test('não expõe TypeError interno do driver',async()=>{const res=response();await makeVisitHandler(deps(undefined,async()=>{throw new TypeError('private connection secret')}))(req(),res);assert.equal(res.code,500);assert.doesNotMatch(JSON.stringify(res.payload),/secret/)});
+test('não expõe TypeError interno da sessão',async()=>{const res=response();await makeVisitHandler({...deps(),getSession:async()=>{throw new TypeError('private auth secret')}})(req(),res);assert.equal(res.code,500);assert.doesNotMatch(JSON.stringify(res.payload),/secret/)});

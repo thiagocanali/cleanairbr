@@ -8,3 +8,7 @@ test('busca literal parametrizada',async()=>{const s=makeCustomerService(deps(as
 test('cadastro normaliza dados e ignora papel enviado',async()=>{const s=makeCustomerService(deps(async(sql,p)=>{assert.match(sql,/insert into public.customers/);assert.deepEqual(p,['Ana',null,null,'whatsapp',false]);return {rows:[{id}]}}));assert.equal((await s.create({},{full_name:' Ana ',role:'admin'})).id,id)});
 test('rejeita consentimento textual antes do SQL',async()=>{const s=makeCustomerService(deps(async()=>assert.fail('SQL indevido')));await assert.rejects(s.create({},{full_name:'Ana',contact_consent:'false'}),TypeError)});
 test('não confirma cadastro sem ID',async()=>{const s=makeCustomerService(deps(async()=>({rows:[]})));await assert.rejects(s.create({},{full_name:'Ana'}),/não confirmou/)});
+
+test('atualização parcial preserva campos omitidos e ignora papel',async()=>{const s=makeCustomerService(deps(async(sql,p)=>{assert.match(sql,/set full_name=\$1,updated_at=now\(\)/);assert.deepEqual(p,['Ana',id]);return {rows:[{id}]}}));assert.equal((await s.update({},id,{full_name:' Ana ',role:'admin'})).id,id)});
+test('atualização rejeita ID inválido e campos não permitidos',async()=>{const s=makeCustomerService(deps(async()=>assert.fail('SQL indevido')));await assert.rejects(s.update({},'bad',{full_name:'Ana'}),TypeError);await assert.rejects(s.update({},id,{role:'admin'}),TypeError)});
+test('atualização retorna null quando cliente não existe',async()=>{const s=makeCustomerService(deps(async()=>({rows:[]})));assert.equal(await s.update({},id,{phone:null}),null)});

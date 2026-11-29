@@ -1,3 +1,4 @@
+import {VisitValidationError} from './visit-validation.js';
 import {createAuthorizedVisit} from './create-authorized-visit.js';
 import {AccessDenied} from './require-admin.js';
 
@@ -21,7 +22,7 @@ export function makeVisitHandler(dependencies){
   const origin=request.headers?.origin;
   if(origin&&typeof origin!=='string')return response.status(403).json({error:'Origem não autorizada.'});
   if(origin){
-   const allowed=dependencies.allowedOrigins;
+   const allowed=dependencies?.allowedOrigins;
    if(!Array.isArray(allowed)||!allowed.includes(origin))return response.status(403).json({error:'Origem não autorizada.'});
   }
   // A cookie-authenticated POST must present an Origin that matches the trusted list.
@@ -32,7 +33,7 @@ export function makeVisitHandler(dependencies){
    return response.status(201).json(result);
   }catch(error){
    if(error instanceof AccessDenied)return response.status(error.status).json({error:error.message});
-   if(error instanceof TypeError&&error.message!=='Executor SQL não configurado.'&&error.message!=='Provedores de autenticação não configurados.')return response.status(400).json({error:error.message});
+   if(error instanceof VisitValidationError)return response.status(400).json({error:error.message});
    // Never expose SQL details, stack traces or environment variables.
    return response.status(500).json({error:'Não foi possível registrar o atendimento.'});
   }

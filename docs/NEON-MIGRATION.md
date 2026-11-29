@@ -106,3 +106,9 @@
 - PR #3 existente usa a branch `v0/checkup-cleanair`; PR #2 já está merged. Não confundir a PR #3 com a nova PR #4.
 - Limitações: Better Auth e PostgreSQL pool ainda não estão instalados/configurados no `package.json`; `src/lib/gestaoApi.js` continua chamando Supabase; nenhum teste de integração/CI deste HEAD foi confirmado.
 - Região Neon `aws-sa-east-1` não suporta Neon Functions. Não depender de Neon Functions para endpoints Vercel.
+
+## Ciclo 29/11/2026
+- CI anterior confirmada: run 45272481669, HEAD f789cfb, success.
+- Implementado serviço de consulta e cadastro de clientes com autorização administrativa, SQL parametrizado e validação de consentimento. Cinco testes unitários adicionados.
+- Serviço ainda não exposto por endpoint; frontend permanece inalterado. Não houve aplicação de migrations ou deploy.
+- Próximo passo: integrar Better Auth e driver PostgreSQL com lockfile reproduzível; completar atualização de clientes e equipamentos; validar integração em banco isolado. CI dos novos commits deve ser confirmada.

@@ -72,3 +72,18 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f database/neon/002_atomic_service_visit.sql
           psql -v ON_ERROR_STOP=1 -f database/neon/003_auth_tables.sql
           psql -v ON_ERROR_STOP=1 -f tests/neon-disposable-integration.sql
+      - name: Prepare isolated node-postgres integration client
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Test authenticated customer CRUD against disposable PostgreSQL
+        env:
+          PGPASSWORD: ci-only-not-production
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: cleanair_ci
+          PGDATABASE: cleanair_ci
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/cleanair-pg" --no-save --package-lock=false --no-audit --no-fund pg@8.16.3
+          CI_PG_MODULE_PATH="$RUNNER_TEMP/cleanair-pg/node_modules/pg/lib/index.js" node tests/neon-customers-http.integration.mjs

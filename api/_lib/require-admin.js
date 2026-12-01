@@ -8,6 +8,12 @@ export async function requireAdmin(request, {getSession,findUser}){
  const session=await getSession(request);
  const userId=session?.user?.id;
  if(typeof userId!=='string'||!userId.trim())throw new AccessDenied(401);
+ // Session expires are validated by Better Auth upstream; reject stale objects here too.
+ const expiresAt=session?.session?.expiresAt;
+ if(expiresAt!==undefined&&expiresAt!==null){
+  const expires=expiresAt instanceof Date?expiresAt.getTime():Date.parse(expiresAt);
+  if(!Number.isFinite(expires)||expires<=Date.now())throw new AccessDenied(401);
+ }
  // The role is read from trusted database state, never from session metadata or request payload.
  const user=await findUser(userId);
  if(!user||user.id!==userId||user.role!=='admin')throw new AccessDenied(403);

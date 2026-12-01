@@ -1,4 +1,4 @@
-import { AccessDenied } from './require-admin.js';
+import { AccessDenied, requireAdmin } from './require-admin.js';
 import { makeCustomerService } from './customer-service.js';
 
 // Server-only transport adapter. Dependencies MUST come from a real verified
@@ -19,6 +19,19 @@ export function makeCustomersHandler(deps) {
     try {
       const method = request?.method;
       const path = new URL(request.url).pathname;
+      // Cookie-backed mutation must carry same-origin Fetch Metadata or an
+      // explicitly configured trusted Origin. A matching Host is not proof.
+      if (method === 'POST' || method === 'PATCH') {
+        const origin = request.headers?.get?.('origin');
+        const site = request.headers?.get?.('sec-fetch-site');
+        const allowed = Array.isArray(deps.allowedOrigins) && origin && deps.allowedOrigins.includes(origin);
+        if (!allowed && (!origin || site === 'cross-site' || site === 'same-site') && site !== 'same-origin') {
+          return respond(403, { error: 'Origem não autorizada.' });
+        }
+        if (origin && !allowed && origin !== new URL(request.url).origin) {
+          return respond(403, { error: 'Origem não autorizada.' });
+        }
+      }
       const match = /^\/api\/customers(?:\/([0-9a-f-]+))?$/i.exec(path);
       if (!match) return respond(404, { error: 'Rota não encontrada.' });
       if (method === 'GET' && !match[1]) {
@@ -28,7 +41,6 @@ export function makeCustomersHandler(deps) {
       if (method === 'POST' && !match[1] || method === 'PATCH' && match[1]) {
         // Require authorization BEFORE consuming or parsing the request body.
         // The service rechecks at the transaction/query boundary as defense in depth.
-        const { requireAdmin } = await import('./require-admin.js');
         await requireAdmin(request, deps);
         const length = Number(request.headers?.get?.('content-length') ?? 0);
         if (length > 16384) return respond(413, { error: 'Requisição muito grande.' });

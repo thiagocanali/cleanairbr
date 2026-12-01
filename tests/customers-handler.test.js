@@ -17,7 +17,8 @@ function build(role='admin') {
   return { handler: makeCustomersHandler(deps), calls, deps };
 }
 const req = (method, path, body, headers={}) => new Request('https://example.invalid'+path,
-  { method, headers, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) });
+  
+  { method, headers: { ...(method === 'POST' || method === 'PATCH' ? {'sec-fetch-site':'same-origin'} : {}), ...headers }, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) });
 
 test('rejects providers missing at startup, fails closed', () => {
   assert.throws(() => makeCustomersHandler({ query: async () => null }), /providers required/);
@@ -71,4 +72,11 @@ test('hides query exceptions from HTTP responses', async () => {
   const response = await handler(req('GET','/api/customers'));
   assert.equal(response.status, 500);
   assert.doesNotMatch(JSON.stringify(await response.json()), /connection string/);
+});
+
+test('cross-origin mutation is denied before SQL and without valid Fetch Metadata', async () => {
+  const { handler, calls } = build();
+  assert.equal((await handler(req('POST','/api/customers',{full_name:'X'},{'origin':'https://attacker.invalid','sec-fetch-site':'cross-site'}))).status,403);
+  assert.equal((await handler(req('POST','/api/customers',{full_name:'X'},{'sec-fetch-site':''}))).status,403);
+  assert.equal(calls.length,0);
 });

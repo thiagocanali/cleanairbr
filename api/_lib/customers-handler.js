@@ -25,10 +25,9 @@ export function makeCustomersHandler(deps) {
         const origin = request.headers?.get?.('origin');
         const site = request.headers?.get?.('sec-fetch-site');
         const allowed = Array.isArray(deps.allowedOrigins) && origin && deps.allowedOrigins.includes(origin);
-        if (!allowed && (!origin || site === 'cross-site' || site === 'same-site') && site !== 'same-origin') {
-          return respond(403, { error: 'Origem não autorizada.' });
-        }
-        if (origin && !allowed && origin !== new URL(request.url).origin) {
+        // Never infer the trusted origin from user-controlled Host/URL. A
+        // no-Origin request requires browser same-origin Fetch Metadata.
+        if (site === 'cross-site' || site === 'same-site' || !allowed && site !== 'same-origin') {
           return respond(403, { error: 'Origem não autorizada.' });
         }
       }

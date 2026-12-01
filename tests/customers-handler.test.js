@@ -80,3 +80,9 @@ test('cross-origin mutation is denied before SQL and without valid Fetch Metadat
   assert.equal((await handler(req('POST','/api/customers',{full_name:'X'},{'sec-fetch-site':''}))).status,403);
   assert.equal(calls.length,0);
 });
+
+test('untrusted Origin cannot claim same-origin using a forged URL', async () => {
+  const { handler, calls } = build();
+  assert.equal((await handler(req('POST','/api/customers',{full_name:'X'}, {'origin':'https://attacker.invalid','sec-fetch-site':'same-origin'}))).status,403);
+  assert.equal(calls.length,0);
+});

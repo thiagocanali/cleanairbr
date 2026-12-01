@@ -27,7 +27,8 @@ export function makeCustomersHandler(deps) {
         const allowed = Array.isArray(deps.allowedOrigins) && origin && deps.allowedOrigins.includes(origin);
         // Never infer the trusted origin from user-controlled Host/URL. A
         // no-Origin request requires browser same-origin Fetch Metadata.
-        if (site === 'cross-site' || site === 'same-site' || !allowed && site !== 'same-origin') {
+        if (site === 'cross-site' || site === 'same-site' ||
+            (origin && !allowed) || (!origin && site !== 'same-origin')) {
           return respond(403, { error: 'Origem não autorizada.' });
         }
       }

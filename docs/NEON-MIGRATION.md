@@ -112,3 +112,11 @@
 - Implementado serviço de consulta e cadastro de clientes com autorização administrativa, SQL parametrizado e validação de consentimento. Cinco testes unitários adicionados.
 - Serviço ainda não exposto por endpoint; frontend permanece inalterado. Não houve aplicação de migrations ou deploy.
 - Próximo passo: integrar Better Auth e driver PostgreSQL com lockfile reproduzível; completar atualização de clientes e equipamentos; validar integração em banco isolado. CI dos novos commits deve ser confirmada.
+
+## Lote 08 — backend de gestão protegido (01/12/2026)
+
+- Adicionado `api/_lib/customers-handler.js` como **adaptador HTTP server-only injetável**, sem publicação de rota operacional. Rejeita dependências de autenticação ausentes; para GET/POST/PATCH, valida sessão e papel administrativo exclusivamente do lado servidor. Aplica respostas `Cache-Control: no-store`, rejeição de JSON inválido ou corpo superior a 16 KiB e erros sem detalhes SQL.
+- `tests/customers-handler.test.js` valida 401/403, ausência de consultas SQL sem autorização, buscas parametrizadas, atualização/cadastro, erros de entrada, métodos e rotas inválidos, e não exposição de erros de conexão. CI de testes/build do commit `2ee5a39`: https://github.com/thiagocanali/cleanairbr/actions/runs/46604681655 (success).
+- A branch foi sincronizada com `main` sem force push no commit `0bd6fb2`, cujo diff da árvore da integração não adicionou nem removeu arquivos além das alterações já da PR. CI após sincronização: https://github.com/thiagocanali/cleanairbr/actions/runs/46605055805 (success).
+- **Importante:** não existe `api/customers.js` exposta, adaptador Better Auth conectado, pool de Neon configurado nem `003_auth_tables.sql` aplicada. O frontend `gestaoApi.js` permanece em Supabase; nenhum dado foi migrado. Os testes do novo adaptador usam provedores/consultas simulados, **não** um Postgres descartável. Não considerar autenticação/persistência reais concluídas.
+- Bloqueio: definir versões/lockfile compatíveis de Better Auth + PostgreSQL, conectar provedor real, preparar banco **descartável** e validar esquema, rollback e autorização com dados sintéticos; só depois habilitar rotas externas e migrar o cliente Vue. Banco remoto/credenciais/produção não foram alterados neste lote.

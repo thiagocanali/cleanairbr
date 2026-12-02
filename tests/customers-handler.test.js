@@ -93,3 +93,13 @@ test('não interpreta DELETE e PATCH em coleção como escrita autorizada', asyn
   assert.equal((await handler(req('POST', '/api/customers/' + customerId, {full_name:'Teste'}))).status, 405);
   assert.equal(calls.length, 0);
 });
+
+test('rota ou método desconhecido não consulta sessão nem SQL', async () => {
+  const { handler, calls, deps } = build();
+  let checks = 0;
+  deps.getSession = async () => { checks += 1; throw new Error('should not authenticate'); };
+  assert.equal((await handler(req('GET', '/api/unknown'))).status, 404);
+  assert.equal((await handler(req('DELETE', '/api/customers/' + customerId))).status, 405);
+  assert.equal(checks, 0);
+  assert.equal(calls.length, 0);
+});

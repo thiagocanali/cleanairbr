@@ -19,6 +19,10 @@ export function makeCustomersHandler(deps) {
     try {
       const method = request?.method;
       const path = new URL(request.url).pathname;
+      const match = /^\/api\/customers(?:\/([0-9a-f-]+))?$/i.exec(path);
+      if (!match) return respond(404, { error: 'Rota não encontrada.' });
+      if (!((method === 'GET' && !match[1]) || (method === 'POST' && !match[1]) ||
+            (method === 'PATCH' && match[1]))) return respond(405, { error: 'Método não permitido.' });
       // Cookie-backed mutation must carry same-origin Fetch Metadata or an
       // explicitly configured trusted Origin. A matching Host is not proof.
       if (method === 'POST' || method === 'PATCH') {
@@ -32,8 +36,6 @@ export function makeCustomersHandler(deps) {
           return respond(403, { error: 'Origem não autorizada.' });
         }
       }
-      const match = /^\/api\/customers(?:\/([0-9a-f-]+))?$/i.exec(path);
-      if (!match) return respond(404, { error: 'Rota não encontrada.' });
       if (method === 'GET' && !match[1]) {
         const search = new URL(request.url).searchParams.get('search') ?? '';
         return respond(200, { items: await service.list(request, search) });

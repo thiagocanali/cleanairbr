@@ -1,0 +1,101 @@
+name: Qualidade do frontend
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout sem credenciais persistentes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Instalar dependências reproduzíveis
+        run: npm ci
+      - name: Executar testes
+        run: npm test
+      - name: Compilar
+        run: npm run build
+
+  postgres-disposable:
+    name: PostgreSQL 17 migration and transaction tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: cleanair_ci
+          POSTGRES_USER: cleanair_ci
+          POSTGRES_PASSWORD: ci-only-not-production
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cleanair_ci -d cleanair_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run SQL migrations and disposable integration assertions
+        env:
+          PGPASSWORD: ci-only-not-production
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: cleanair_ci
+          PGDATABASE: cleanair_ci
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f database/neon/001_initial_schema.sql
+          psql -v ON_ERROR_STOP=1 -f database/neon/002_atomic_service_visit.sql
+          psql -v ON_ERROR_STOP=1 -f database/neon/003_auth_tables.sql
+          psql -v ON_ERROR_STOP=1 -f database/neon/004_explicit_admin_provisioning.sql
+          psql -v ON_ERROR_STOP=1 -f tests/neon-disposable-integration.sql
+          psql -v ON_ERROR_STOP=1 -f tests/neon-runtime-role.integration.sql
+      - name: Prepare isolated node-postgres integration client
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Test authenticated customer CRUD against disposable PostgreSQL
+        env:
+          PGPASSWORD: ci-only-not-production
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: cleanair_ci
+          PGDATABASE: cleanair_ci
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/cleanair-pg" --no-save --package-lock=false --no-audit --no-fund pg@8.16.3
+          CI_PG_MODULE_PATH="$RUNNER_TEMP/cleanair-pg/node_modules/pg/lib/index.js" node tests/neon-customers-http.integration.mjs
+      - name: Install locked serverless dependencies
+        run: npm ci --ignore-scripts
+      - name: Exercise real Better Auth in disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: cleanair_ci
+          PGPASSWORD: ci-only-not-production
+          PGDATABASE: cleanair_ci
+        run: node tests/neon-better-auth.integration.mjs

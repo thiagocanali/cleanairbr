@@ -11,7 +11,7 @@ export async function requireAdmin(request, {getSession,findUser}){
  // A server-verified session must have an expiry: missing or null expiry is not proof of validity.
  const expiresAt=session?.session?.expiresAt;
  if(expiresAt===undefined||expiresAt===null)throw new AccessDenied(401);
- const expires=expiresAt instanceof Date?expiresAt.getTime():Date.parse(expiresAt);
+ const expires=expiresAt instanceof Date?expiresAt.getTime():typeof expiresAt==='string'?Date.parse(expiresAt):NaN;
  if(!Number.isFinite(expires)||expires<=Date.now())throw new AccessDenied(401);
  // The role is read from trusted database state, never from session metadata or request payload.
  const user=await findUser(userId);

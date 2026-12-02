@@ -194,7 +194,7 @@ async function refresh() {
   try {
     const result = await listNeonCustomers(search.value);
     customers.value = Array.isArray(result?.items) ? result.items : [];
-  } catch (error) { clearPrivateData(); message.value = error.message; }
+  } catch (error) { customers.value = []; message.value = error.message; }
   finally { busy.value = false; }
 }
 async function restore() {
@@ -229,7 +229,7 @@ async function logout() {
   try { await signOutNeon(); }
   catch (error) { message.value = error.message; }
   finally {
-    signedIn.value = false; currentEmail.value = ''; customers.value = [];
+    signedIn.value = false; currentEmail.value = ''; clearPrivateData();
     password.value = ''; busy.value = false;
   }
 }

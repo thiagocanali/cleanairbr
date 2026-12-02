@@ -1,4 +1,5 @@
 import { makeCustomersHandler } from './customers-handler.js';
+import { makeGestaoResourceHandler } from './gestao-resource-handler.js';
 
 export async function fromNodeRequest(req, origin, maxBytes = 16384) {
   const headers = new Headers();
@@ -54,5 +55,13 @@ export async function handleCustomersHttp(req, res, runtimeFactory) {
     const runtime = runtimeFactory();
     const request = await fromNodeRequest(req, runtime.allowedOrigins[0]);
     await sendWebResponse(res, await makeCustomersHandler(runtime)(request));
+  } catch (error) { unavailable(res, error?.status === 413 ? 413 : 503); }
+}
+
+export async function handleGestaoResourceHttp(req, res, runtimeFactory) {
+  try {
+    const runtime = runtimeFactory();
+    const request = await fromNodeRequest(req, runtime.allowedOrigins[0]);
+    await sendWebResponse(res, await makeGestaoResourceHandler(runtime)(request));
   } catch (error) { unavailable(res, error?.status === 413 ? 413 : 503); }
 }

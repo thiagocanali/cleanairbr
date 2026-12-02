@@ -73,6 +73,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f database/neon/003_auth_tables.sql
           psql -v ON_ERROR_STOP=1 -f database/neon/004_explicit_admin_provisioning.sql
           psql -v ON_ERROR_STOP=1 -f tests/neon-disposable-integration.sql
+          psql -v ON_ERROR_STOP=1 -f tests/neon-runtime-role.integration.sql
       - name: Prepare isolated node-postgres integration client
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:

@@ -103,3 +103,12 @@ test('rota ou método desconhecido não consulta sessão nem SQL', async () => {
   assert.equal(checks, 0);
   assert.equal(calls.length, 0);
 });
+
+test('Content-Length malformado não entra na escrita SQL', async () => {
+  const { handler, calls } = build();
+  const request = req('POST', '/api/customers', { full_name: 'Teste' });
+  const malformed = new Request(request.url, {method:'POST',headers:{'sec-fetch-site':'same-origin','content-length':'NaN'},body:'{"full_name":"Teste"}'});
+  const result = await handler(malformed);
+  assert.equal(result.status,400);
+  assert.equal(calls.length,0);
+});

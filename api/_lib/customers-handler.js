@@ -44,8 +44,11 @@ export function makeCustomersHandler(deps) {
         // Require authorization BEFORE consuming or parsing the request body.
         // The service rechecks at the transaction/query boundary as defense in depth.
         await requireAdmin(request, deps);
-        const length = Number(request.headers?.get?.('content-length') ?? 0);
-        if (length > 16384) return respond(413, { error: 'Requisição muito grande.' });
+        const declaredLength = request.headers?.get?.('content-length');
+        if (declaredLength !== null && declaredLength !== undefined) {
+          if (!/^(?:0|[1-9][0-9]*)$/.test(declaredLength.trim())) return respond(400, { error: 'Content-Length inválido.' });
+          if (Number(declaredLength) > 16384) return respond(413, { error: 'Requisição muito grande.' });
+        }
         const raw = await request.text();
         if (Buffer.byteLength(raw, 'utf8') > 16384) return respond(413, { error: 'Requisição muito grande.' });
         let input;

@@ -86,3 +86,10 @@ test('untrusted Origin cannot claim same-origin using a forged URL', async () =>
   assert.equal((await handler(req('POST','/api/customers',{full_name:'X'}, {'origin':'https://attacker.invalid','sec-fetch-site':'same-origin'}))).status,403);
   assert.equal(calls.length,0);
 });
+
+test('não interpreta DELETE e PATCH em coleção como escrita autorizada', async () => {
+  const { handler, calls } = build();
+  assert.equal((await handler(req('PATCH', '/api/customers', {full_name:'Teste'}))).status, 405);
+  assert.equal((await handler(req('POST', '/api/customers/' + customerId, {full_name:'Teste'}))).status, 405);
+  assert.equal(calls.length, 0);
+});

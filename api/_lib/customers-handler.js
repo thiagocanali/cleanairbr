@@ -38,7 +38,7 @@ export function makeCustomersHandler(deps) {
         const search = new URL(request.url).searchParams.get('search') ?? '';
         return respond(200, { items: await service.list(request, search) });
       }
-      if (method === 'POST' && !match[1] || method === 'PATCH' && match[1]) {
+      if ((method === 'POST' && !match[1]) || (method === 'PATCH' && match[1])) {
         // Require authorization BEFORE consuming or parsing the request body.
         // The service rechecks at the transaction/query boundary as defense in depth.
         await requireAdmin(request, deps);

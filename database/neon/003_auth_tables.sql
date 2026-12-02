@@ -36,6 +36,8 @@ create table if not exists public.auth_account (
  updated_at timestamptz not null default now()
 );
 create index if not exists auth_account_user_idx on public.auth_account(user_id);
+-- Prevent duplicate provider identities, including concurrent signup attempts.
+create unique index if not exists auth_account_provider_identity_idx on public.auth_account(provider_id,account_id);
 create table if not exists public.auth_verification (
  id text primary key,
  identifier text not null,

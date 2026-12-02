@@ -5,6 +5,7 @@ import { makeAdminUserLookup } from './admin-user-lookup.js';
 
 export function createNeonRuntime(env = process.env) {
   if (env.CLEANAIR_NEON_API_ENABLED !== 'true') throw new Error('Neon API not enabled');
+  if (env.VERCEL_ENV === 'production') throw new Error('Neon cutover not authorized for production');
   if (!env.DATABASE_URL || !env.BETTER_AUTH_URL || !env.BETTER_AUTH_SECRET ||
       env.BETTER_AUTH_SECRET.length < 32) throw new Error('Incomplete Neon configuration');
   let origin;

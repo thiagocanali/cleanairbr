@@ -120,3 +120,19 @@
 - A branch foi sincronizada com `main` sem force push no commit `0bd6fb2`, cujo diff da árvore da integração não adicionou nem removeu arquivos além das alterações já da PR. CI após sincronização: https://github.com/thiagocanali/cleanairbr/actions/runs/46605055805 (success).
 - **Importante:** não existe `api/customers.js` exposta, adaptador Better Auth conectado, pool de Neon configurado nem `003_auth_tables.sql` aplicada. O frontend `gestaoApi.js` permanece em Supabase; nenhum dado foi migrado. Os testes do novo adaptador usam provedores/consultas simulados, **não** um Postgres descartável. Não considerar autenticação/persistência reais concluídas.
 - Bloqueio: definir versões/lockfile compatíveis de Better Auth + PostgreSQL, conectar provedor real, preparar banco **descartável** e validar esquema, rollback e autorização com dados sintéticos; só depois habilitar rotas externas e migrar o cliente Vue. Banco remoto/credenciais/produção não foram alterados neste lote.
+
+
+## Ciclo 12 — primeira integração funcional isolada (02/12/2026)
+
+A PR #4 passou a versionar o runtime Better Auth 1.7.18 e node-postgres 8.23.1 com pool de até três conexões por instância, e rotas Node/Vercel para cadastro (desabilitado por padrão), login, sessão, logout e cadastro/consulta/atualização administrativa de clientes. A migration 004 remove o default administrativo implícito: cada app_users.admin precisa de provisionamento SQL explícito e revisado. O novo frontend Vue em `/gestao-neon` está escondido atrás de `VITE_NEON_PREVIEW_ENABLED=true`, sem alterar `/gestao` ou as URLs REST Supabase legadas. A flag independente `CLEANAIR_NEON_API_ENABLED=true` habilita as rotas **apenas na preview**. Nenhuma migration foi aplicada ao Neon remoto por esta etapa.
+
+### Procedimento de homologação (obrigatoriamente com dados sintéticos)
+1. Criar banco/branch Neon de staging isolado e papel PostgreSQL de runtime com acesso mínimo; usar URL pooled com SSL, sem usar credenciais de owner na aplicação.
+2. Revisar/aplicar migrations `database/neon/001_initial_schema.sql`, `002_atomic_service_visit.sql`, `003_auth_tables.sql`, `004_explicit_admin_provisioning.sql` na ordem, apenas em staging.
+3. Definir `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` e `CLEANAIR_NEON_API_ENABLED=true` somente no escopo Preview autorizado. Não copiar segredos para VITE_*.
+4. Validar com `CLEANAIR_ALLOW_SIGNUP=true` exclusivamente em staging: cadastro, login, renovação/consulta de sessão, logout e senha incorreta. Contas recém-criadas não ganham admin; provisionar admin sintético explicitamente no banco de staging, sob revisão.
+5. Habilitar `VITE_NEON_PREVIEW_ENABLED=true` na Preview para testar o frontend isolado, busca e cadastro de clientes; validar 401/403, CSRF, isolamento, cookies HTTP-only, limites de requisição, rede e encerramento de sessão.
+6. Ao concluir, desabilitar signup, registrar evidências sem dados pessoais e manter produção e Supabase legados inalterados. A aplicação de migrations remotas, a troca do frontend legado e o uso de dados reais permanecem proibidos nesta fase.
+
+### Rollback e limites
+Desabilitar as duas flags de Preview e desfazer apenas a publicação candidata; não apagar tabelas ou sessões reais. A migration 004 modifica o default de uma coluna e exige revisão de qualquer fluxo de provisionamento; ela não exclui linhas. Antes da aprovação definitiva ainda faltam endpoints de equipamentos, histórico/medições e lembretes, homologação hospedada real, autorização PostgreSQL com role runtime e revisão externa de autenticação. Os checks de CI não substituem essas evidências.

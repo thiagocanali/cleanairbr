@@ -19,3 +19,14 @@ test('fallback SPA não captura endpoints API nem assets',()=>{
   assert.equal(matcher.test(route),true,route+' deve funcionar no SPA');
  }
 });
+
+test('Neon endpoint files are explicit and SPA rewrite excludes auth and customers',()=>{
+ const paths=['api/auth/sign-in/email.js','api/auth/sign-up/email.js','api/auth/get-session.js','api/auth/sign-out.js','api/customers.js','api/customers/[id].js'];
+ for(const path of paths){
+  const file=new URL('../'+path,import.meta.url);
+  assert.ok(readFileSync(file,'utf8').length>30,path+' is a real server route');
+ }
+ const fallback=rewrites.find(r=>r.destination==='/index.html');
+ const matcher=new RegExp('^'+fallback.source+'$');
+ for(const path of ['/api/auth/get-session','/api/auth/sign-in/email','/api/customers'])assert.equal(matcher.test(path),false);
+});

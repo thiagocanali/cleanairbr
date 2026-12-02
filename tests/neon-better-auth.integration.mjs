@@ -17,6 +17,8 @@ const env = {
     encodeURIComponent(process.env.PGPASSWORD) + '@127.0.0.1:5432/' + process.env.PGDATABASE,
 };
 const runtime = createNeonRuntime(env);
+const defaultRole = await runtime.pool.query("SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='app_users' AND column_name='role'");
+assert.equal(defaultRole.rows[0]?.column_default, null, 'admin role must never be implicit');
 const email = 'ci-' + randomUUID() + '@example.invalid';
 const password = 'synthetic-long-password-123';
 const api = async (path, body, cookie = '') => runtime.auth.handler(new Request(origin + '/api/auth/' + path, {

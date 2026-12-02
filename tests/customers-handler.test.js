@@ -6,7 +6,7 @@ const customerId = '11111111-1111-4111-8111-111111111111';
 function build(role='admin') {
   const calls = [];
   const deps = {
-    getSession: async () => ({ user: { id: 'verified-user' } }),
+    getSession: async () => ({ user: { id: 'verified-user' }, session: { expiresAt: new Date(Date.now() + 60_000) } }),
     findUser: async id => ({ id, role }),
     query: async (sql, args) => {
       calls.push({ sql, args });

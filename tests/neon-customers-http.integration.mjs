@@ -53,7 +53,7 @@ try {
   const deps = {
     query,
     findUser,
-    getSession: async () => ({ user: { id: userId } }),
+    getSession: async () => ({ user: { id: userId }, session: { expiresAt: new Date(Date.now() + 60_000) } }),
     allowedOrigins: [allowed],
   };
   const handle = makeCustomersHandler(deps);

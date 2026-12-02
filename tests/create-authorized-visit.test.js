@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createAuthorizedVisit} from '../api/_lib/create-authorized-visit.js';
 const uuid='123e4567-e89b-42d3-a456-426614174000';
 const body={equipment_id:uuid,service_type:'higienizacao',measurements:[{phase:'antes',air_velocity_ms:2.3}]};
-const context=(session,query)=>({getSession:async()=>session,findUser:async()=>({id:'admin1',role:'admin'}),query});
+const context=(session,query)=>({getSession:async()=>session&&session.session===undefined?{...session,session:{expiresAt:new Date(Date.now()+60_000)}}:session,findUser:async()=>({id:'admin1',role:'admin'}),query});
 test('nega operação sem sessão antes de consultar banco',async()=>{let calls=0;await assert.rejects(createAuthorizedVisit({body},{...context(null,async()=>{calls++})}),e=>e.status===401);assert.equal(calls,0)});
 test('nega conta sem papel admin antes de SQL',async()=>{let calls=0;const ctx=context({user:{id:'admin1'}},async()=>{calls++});ctx.findUser=async()=>({id:'admin1',role:'user'});await assert.rejects(createAuthorizedVisit({body},ctx),e=>e.status===403);assert.equal(calls,0)});
 test('rejeita medição inválida antes de SQL',async()=>{let calls=0;await assert.rejects(createAuthorizedVisit({body:{...body,measurements:[{phase:'antes'},{phase:'antes'}]}},context({user:{id:'admin1'}},async()=>{calls++})),/duplicada/);assert.equal(calls,0)});

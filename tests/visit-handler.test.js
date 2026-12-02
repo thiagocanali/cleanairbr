@@ -5,7 +5,7 @@ const uuid='123e4567-e89b-42d3-a456-426614174000';
 const body={equipment_id:uuid,service_type:'higienizacao',measurements:[]};
 function response(){return {code:0,headers:{},payload:null,setHeader(k,v){this.headers[k]=v;return this},status(c){this.code=c;return this},json(p){this.payload=p;return this}}}
 const req=(method='POST',data=body)=>({method,headers:{'content-type':'application/json','sec-fetch-site':'same-origin'},body:data});
-const deps=(session={user:{id:'u1'}},query=async()=>({rows:[{id:uuid}]}))=>({getSession:async()=>session,findUser:async()=>({id:'u1',role:'admin'}),query});
+const deps=(session={user:{id:'u1'}},query=async()=>({rows:[{id:uuid}]}))=>({getSession:async()=>session&&session.session===undefined?{...session,session:{expiresAt:new Date(Date.now()+60_000)}}:session,findUser:async()=>({id:'u1',role:'admin'}),query});
 test('recusa método diferente de POST',async()=>{const res=response();await makeVisitHandler(deps())(req('GET'),res);assert.equal(res.code,405);assert.equal(res.headers.Allow,'POST')});
 test('recusa conteúdo não JSON',async()=>{const res=response();const request=req();request.headers['content-type']='text/plain';await makeVisitHandler(deps())(request,res);assert.equal(res.code,415)});
 test('recusa sessão ausente',async()=>{const res=response();await makeVisitHandler(deps(null))(req(),res);assert.equal(res.code,401)});

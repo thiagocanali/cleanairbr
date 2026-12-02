@@ -13,7 +13,9 @@
   "dependencies": {
     "core-js": "^3.8.3",
     "vue": "^3.4.21",
-    "vue-router": "^4.3.0"
+    "vue-router": "^4.3.0",
+    "better-auth": "1.7.18",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
